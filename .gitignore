@@ -1,0 +1,5 @@
+# Veritabanı dosyaları (Özel verilerin gitmemesi için)
+*.db
+# Python klasörleri
+__pycache__/
+*.pyc

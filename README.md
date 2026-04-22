@@ -1,4 +1,4 @@
-# 🚀 Jarvis OS v8 - Infinity Edition
+# 🚀 Jarvis OS v8 - Infinity Note Edition
 
 **Jarvis OS**, sıradan bir not tutma uygulamasından çok daha fazlasıdır. Verimliliğinizi artırmak için tasarlanmış, içerisinde finans yönetiminden sesli okuma motoruna kadar birçok modül barındıran devasa bir çalışma istasyonudur.
 

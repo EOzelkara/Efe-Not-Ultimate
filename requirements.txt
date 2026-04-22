@@ -1,0 +1,5 @@
+#### B. `requirements.txt` (Bağımlılıklar)
+```text
+customtkinter
+pyttsx3
+pillow
