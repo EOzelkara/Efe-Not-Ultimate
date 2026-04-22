@@ -10,7 +10,7 @@ import os
 import shutil
 import threading
 
-# --- SESLİ OKUMA MOTORU KONTROLÜ ---
+# --- SESLİ OKUMA MOTORU KONTROLÜ --
 try:
     import pyttsx3
     TTS_AVAILABLE = True
