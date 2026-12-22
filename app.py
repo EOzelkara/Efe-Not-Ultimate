@@ -274,6 +274,7 @@ class NotJarvisApp(ctk.CTk):
         self.pomodoro_aktif = False
         self.kalan_sure = 25 * 60 
         self.pomodoro_id = None
+        self.mesaj_id = None
 
         self.ses_sureci = None
         self.ses_takip_id = None
@@ -1092,7 +1093,9 @@ class NotJarvisApp(ctk.CTk):
 
     def sistem_mesaj_gonder(self, msg, hata=False):
         self.lbl_sistem_mesaj.configure(text=f"[SİSTEM]: {msg}", text_color="#e74c3c" if hata else "#2ecc71")
-        self.after(3000, lambda: self.lbl_sistem_mesaj.configure(text="[SİSTEM]: Beklemede.", text_color="gray50"))
+        # Önceki mesajın zamanlayıcısı yeni mesajı erken silmesin
+        if self.mesaj_id: self.after_cancel(self.mesaj_id)
+        self.mesaj_id = self.after(3000, lambda: self.lbl_sistem_mesaj.configure(text="[SİSTEM]: Beklemede.", text_color="gray50"))
 
     def istatistik_guncelle(self, event=None):
         m = self.text_icerik.get("1.0", "end-1c")
