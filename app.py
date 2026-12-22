@@ -245,7 +245,7 @@ class NotJarvisApp(ctk.CTk):
         self.aktif_klasor = "f_all"
         self.mevcut_gorunum = "notlar" 
         
-        self.gizli_kasa_sifresi = "KALDIRILDI" # İstediğin şifre
+        self.gizli_kasa_sifresi = os.environ.get("JARVIS_KASA_SIFRESI", "") # Ortam değişkeninden okunur
         self.kasa_kilidi_acik = False
 
         self.pomodoro_aktif = False
@@ -928,8 +928,8 @@ class NotJarvisApp(ctk.CTk):
     # ==============================================================================
     def klasor_sec_guvenlikli(self, k_anahtari):
         if k_anahtari == "f_secret" and not self.kasa_kilidi_acik:
-            s = simpledialog.askstring("Güvenlik Duvarı", "Kasa Şifresi (KALDIRILDI):", show="*")
-            if s == self.gizli_kasa_sifresi:
+            s = simpledialog.askstring("Güvenlik Duvarı", "Kasa Şifresi:", show="*")
+            if self.gizli_kasa_sifresi and s == self.gizli_kasa_sifresi:
                 self.kasa_kilidi_acik = True; self.sistem_mesaj_gonder("Erişim Onaylandı.")
                 self.klasor_sec(k_anahtari)
             else: self.sistem_mesaj_gonder("Erişim Reddedildi!", True); return

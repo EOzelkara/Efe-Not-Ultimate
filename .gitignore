@@ -1,5 +1,8 @@
-# Veritabanı dosyaları (Özel verilerin gitmemesi için)
+# Yerel veritabanları (kişisel veri içerir)
 *.db
-# Python klasörleri
+
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
