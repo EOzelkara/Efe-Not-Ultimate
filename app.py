@@ -8,7 +8,8 @@ import tkinter.simpledialog as simpledialog
 import math
 import os
 import shutil
-import threading
+import subprocess
+import sys
 
 # --- SESLİ OKUMA MOTORU KONTROLÜ --
 try:
@@ -16,6 +17,15 @@ try:
     TTS_AVAILABLE = True
 except ImportError:
     TTS_AVAILABLE = False
+
+# Okuma ayrı bir süreçte yapılır; "Durdur" süreci kapatınca ses hemen kesilir
+SES_KODU = (
+    "import sys, pyttsx3\n"
+    "motor = pyttsx3.init()\n"
+    "motor.setProperty('rate', 160)\n"
+    "motor.say(sys.stdin.buffer.read().decode('utf-8'))\n"
+    "motor.runAndWait()\n"
+)
 
 # ==============================================================================
 # 1. DİL, SİSTEM DEĞİŞKENLERİ VE RENK PALETLERİ
@@ -265,10 +275,8 @@ class NotJarvisApp(ctk.CTk):
         self.kalan_sure = 25 * 60 
         self.pomodoro_id = None
 
-        if TTS_AVAILABLE:
-            self.ses_motoru = pyttsx3.init()
-            self.ses_motoru.setProperty('rate', 160)
-            self.ses_okuyor_mu = False
+        self.ses_sureci = None
+        self.ses_takip_id = None
 
         # --- Arayüz Fonksiyonları ---
         self.arayuz_iskelet()
@@ -918,24 +926,47 @@ class NotJarvisApp(ctk.CTk):
 
     def sesli_oku_tetikle(self):
         if not TTS_AVAILABLE: self.sistem_mesaj_gonder("pyttsx3 kurulu değil.", True); return
-        if self.ses_okuyor_mu:
-            self.ses_okuyor_mu = False
-            self.btn_tts.configure(text="🗣️ Sesli Oku", fg_color="#9b59b6")
+        if self.ses_sureci is not None:
+            self.sesli_okumayi_durdur()
             return
         m = self.text_icerik.get("1.0", "end-1c")
         if not m.strip(): return
-        self.ses_okuyor_mu = True
-        self.btn_tts.configure(text="🛑 Durdur", fg_color="#e74c3c")
-        threading.Thread(target=self._ses_thread, args=(m,), daemon=True).start()
-
-    def _ses_thread(self, m):
         try:
-            self.ses_motoru.say(m); self.ses_motoru.runAndWait()
-        except: pass
-        finally:
-            self.ses_okuyor_mu = False
-            try: self.btn_tts.configure(text="🗣️ Sesli Oku", fg_color="#9b59b6")
-            except: pass
+            self.ses_sureci = subprocess.Popen([sys.executable, "-c", SES_KODU], stdin=subprocess.PIPE,
+                                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self.ses_sureci.stdin.write(m.encode("utf-8"))
+            self.ses_sureci.stdin.close()
+        except OSError as e:
+            self.sesli_okumayi_durdur()
+            self.sistem_mesaj_gonder(f"Sesli okuma başlatılamadı: {e}", True)
+            return
+        self.btn_tts.configure(text="🛑 Durdur", fg_color="#e74c3c")
+        self._sesli_okumayi_izle()
+
+    def _sesli_okumayi_izle(self):
+        kod = self.ses_sureci.poll()
+        if kod is None:
+            self.ses_takip_id = self.after(200, self._sesli_okumayi_izle)
+            return
+        self.ses_takip_id = None
+        self.sesli_okumayi_durdur()
+        if kod != 0:
+            self.sistem_mesaj_gonder("Sesli okuma yapılamadı. Windows ses ayarlarını kontrol edin.", True)
+
+    def sesli_okumayi_durdur(self):
+        if self.ses_takip_id:
+            self.after_cancel(self.ses_takip_id)
+            self.ses_takip_id = None
+        if self.ses_sureci is not None:
+            self.ses_sureci.kill()
+            self.ses_sureci.wait()
+            self.ses_sureci = None
+        self.btn_tts.configure(text="🗣️ Sesli Oku", fg_color="#9b59b6")
+
+    def destroy(self):
+        # Pencere kapanınca okuma arkada devam etmesin
+        self.sesli_okumayi_durdur()
+        super().destroy()
 
     def notu_disa_aktar(self):
         yol = filedialog.asksaveasfilename(defaultextension=".txt", initialfile=f"{self.entry_baslik.get()}.txt")
@@ -984,6 +1015,7 @@ class NotJarvisApp(ctk.CTk):
                 if cevap:
                     if not baslik: self.sistem_mesaj_gonder("Başlık boş! Kaydetmek için başlık yazın.", True); return False
                     self.not_kaydet()
+            self.sesli_okumayi_durdur()
             self.not_temizle()
 
         if self.secim_klasor.get() == t["f_secret"]:
