@@ -875,7 +875,9 @@ class NotJarvisApp(ctk.CTk):
         t = datetime.now().strftime("%d %b %Y, %H:%M")
         
         if self.secili_id: c.execute("UPDATE yazilar SET baslik=?, icerik=?, klasor=?, tarih=? WHERE id=?", (baslik, icerik, s_k, t, self.secili_id))
-        else: c.execute("INSERT INTO yazilar (baslik, icerik, klasor, tarih) VALUES (?, ?, ?, ?)", (baslik, icerik, s_k, t))
+        else:
+            c.execute("INSERT INTO yazilar (baslik, icerik, klasor, tarih) VALUES (?, ?, ?, ?)", (baslik, icerik, s_k, t))
+            self.secili_id = c.lastrowid # Aynı not tekrar kaydedilince çoğalmasın
         conn.commit(); conn.close()
         self.notlari_getir(); self.sistem_mesaj_gonder("Sisteme kaydedildi.")
 
@@ -939,9 +941,43 @@ class NotJarvisApp(ctk.CTk):
                 self.klasor_sec(k_anahtari)
             else: self.sistem_mesaj_gonder("Erişim Reddedildi!", True); return
         elif k_anahtari != "f_secret" and self.kasa_kilidi_acik:
+            if not self.kasa_notunu_kapat(): return
             self.kasa_kilidi_acik = False; self.sistem_mesaj_gonder("Kasa Kilitlendi.")
             self.klasor_sec(k_anahtari)
         else: self.klasor_sec(k_anahtari)
+
+    def kasa_notunu_kapat(self):
+        """Kasa kilitlenmeden önce kasa notunu editörden kaldırır. False dönerse kasa açık kalır."""
+        t = DIL_PAKETI[self.aktif_dil]
+        kayit = None
+        if self.secili_id:
+            conn = sqlite3.connect("jarvis_os_v8.db")
+            kayit = conn.cursor().execute("SELECT baslik, icerik, klasor FROM yazilar WHERE id=?", (self.secili_id,)).fetchone()
+            conn.close()
+
+        secim = self.secim_klasor.get()
+        baslik = self.entry_baslik.get()
+        icerik = self.text_icerik.get("1.0", "end-1c")
+        kasa_notu = kayit[2] == "f_secret" if kayit else secim == t["f_secret"]
+
+        if kasa_notu:
+            if kayit:
+                degisti = (baslik, icerik) != (kayit[0], kayit[1]) or secim != t["f_secret"]
+            else:
+                degisti = bool(baslik or icerik)
+            if degisti:
+                cevap = messagebox.askyesnocancel("Kasa Kilitleniyor", "Kasa notunda kaydedilmemiş değişiklik var. Kaydedilsin mi?")
+                if cevap is None: return False
+                if cevap:
+                    if not baslik: self.sistem_mesaj_gonder("Başlık boş! Kaydetmek için başlık yazın.", True); return False
+                    self.not_kaydet()
+            self.not_temizle()
+
+        if self.secim_klasor.get() == t["f_secret"]:
+            self.secim_klasor.set(t.get(kayit[2], t["f_work"]) if kayit and not kasa_notu else t["f_work"])
+        # Geri al (Ctrl+Z) silinen kasa metnini geri getirmesin
+        self.text_icerik._textbox.edit_reset()
+        return True
 
     def klasor_sec(self, k):
         if self.mevcut_gorunum != "notlar": self.gorunum_degistir("notlar")
