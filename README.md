@@ -1,60 +1,79 @@
-# not. Jarvis (Efe-Not-Ultimate): Python ile masaüstü not ve üretkenlik uygulaması
+<h1 align="center">not. Jarvis</h1>
 
-not. Jarvis; not alma, kanban panosu, ajanda, alışkanlık takibi ve gelir-gider kaydını tek pencerede toplayan Türkçe bir masaüstü uygulamasıdır. Python ve CustomTkinter ile yazılmıştır, verileri bilgisayarınızdaki SQLite veritabanında saklar.
+<p align="center">Notes, kanban, calendar, habits and finance in one desktop window.</p>
 
-> **English:** A Turkish-language desktop productivity app built with Python, CustomTkinter and SQLite. It combines notes, kanban, calendar, habits and personal finance.
+<p align="center">
+  <a href="README.md">🇺🇸 English</a> |
+  <a href="README.tr.md">🇹🇷 Türkçe</a> |
+  <a href="README.de.md">🇩🇪 Deutsch</a> |
+  <a href="README.es.md">🇪🇸 Español</a> |
+  <a href="README.ja.md">🇯🇵 日本語</a> |
+  <a href="README.ar.md">🇸🇦 العربية</a>
+</p>
 
-![Not listesi ve not düzenleyici](docs/notlar.png)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.x-yellow?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.x">
+  <img src="https://img.shields.io/badge/CustomTkinter-desktop-blue?style=for-the-badge" alt="CustomTkinter desktop app">
+  <img src="https://img.shields.io/badge/SQLite-local%20data-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="Local SQLite data">
+  <img src="https://img.shields.io/badge/interface-Turkish-purple?style=for-the-badge" alt="Interface language: Turkish">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="MIT License"></a>
+</p>
 
-## Özellikler
+<p align="center">
+  <img src="docs/notlar.png" alt="not. Jarvis notes screen" width="800">
+  <img src="docs/kanban.png" alt="not. Jarvis kanban board" width="800">
+</p>
 
-- **Notlar:** Klasörler, arama, kalın ve italik vurgu, `.txt` olarak dışa aktarma
-- **Kanban:** Yapılacak, Yapılıyor ve Bitti sütunları; görevler ok düğmeleriyle taşınır
-- **Ajanda:** Aylık takvim ve güne bağlı etkinlikler
-- **Alışkanlık takibi:** Günlük işaretleme
-- **Finans:** Gelir ve gider kaydı, güncel bakiye
-- **Grafikler:** Harici grafik kütüphanesi olmadan çizilen sütun, pasta, halka ve çizgi grafikler
-- **Sesli okuma:** Notları `pyttsx3` ile seslendirme
-- **Odak modu:** 25 dakikalık Pomodoro sayacı
-- **Yedekleme:** Veritabanını seçtiğiniz klasöre kopyalama
-- **Tema:** Koyu ve açık görünüm
+not. Jarvis (Efe-Not-Ultimate) is a desktop productivity app built with Python and CustomTkinter. Your data stays on your computer in a SQLite database.
 
-![Kanban panosu](docs/kanban.png)
+## Features
 
-## Kurulum
+- **Notes:** folders, search, bold and italic highlighting, export to `.txt`.
+- **Kanban:** to do, in progress and done columns.
+- **Calendar:** monthly view with events for each day.
+- **Habits and finance:** daily habit tracking, income, expenses and balance.
+- **Charts:** bar, pie, doughnut and line charts drawn without a chart library.
+- **Focus and voice:** 25-minute Pomodoro timer and notes read aloud.
+- **Backup and themes:** copies the database to a folder you choose, with dark and light themes.
 
-Python 3 gerekir.
+## Installation
+
+Requires Python 3.
 
 ```bash
 git clone https://github.com/EOzelkara/Efe-Not-Ultimate.git
 cd Efe-Not-Ultimate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+```
+
+## Usage
+
+Start the app. It creates its database, `jarvis_os_v8.db`, in the folder you run it from.
+
+```bash
 python app.py
 ```
 
-Veritabanı (`jarvis_os_v8.db`) ilk açılışta, uygulamayı çalıştırdığınız klasörde otomatik oluşturulur.
+To draw a chart, press **Jarvis Render** on the notes screen and write one `name, value` pair per line. The **Gizli Kasa** (vault) folder opens only if you set a password before starting the app, for example in PowerShell: `$env:JARVIS_KASA_SIFRESI = "..."`.
 
-## Grafik oluşturma
-
-Not ekranındaki **Jarvis Render** düğmesine basın ve her satıra bir `isim, değer` çifti yazın:
+## Project structure
 
 ```text
-Ocak, 120
-Şubat, 95
-Mart, 140
+app.py
+requirements.txt
+docs/
 ```
 
-## Güvenlik notu
+## Known limitations
 
-**Gizli Kasa** klasörünün şifresi `JARVIS_KASA_SIFRESI` ortam değişkeninden okunur. Değişken tanımlı değilse klasör açılmaz. PowerShell örneği:
+- **The vault does not encrypt anything:** its password only limits access in the interface. Do not keep passwords or other sensitive data there.
+- The interface is in Turkish.
+- There are no automated tests yet.
 
-```powershell
-$env:JARVIS_KASA_SIFRESI = "kendi-sifreniz"
-python app.py
-```
+## Credits
 
-Bu şifre yalnızca arayüzde erişimi sınırlar. Notlar veritabanında şifrelenmeden saklanır. Parola veya başka hassas bilgileri burada tutmayın.
+Made by Efe. AI tools were used while preparing the project and its documentation.
 
-## Kullanılan teknolojiler
+## License
 
-Python, CustomTkinter, SQLite, pyttsx3
+Released under the [MIT License](LICENSE).
