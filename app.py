@@ -720,6 +720,8 @@ class NotJarvisApp(ctk.CTk):
             ctk.CTkLabel(satir, text=f"{sembol}{miktar:g} ₺" if gecerli else "geçersiz tutar", font=("Consolas", 16, "bold"), text_color=renk).pack(side="right", padx=20)
 
         conn.close()
+        if not kayitlar:
+            self.bos_durum(self.scroll_finans, "Henüz işlem yok.\nSoldaki formdan gelir veya gider ekleyin.")
         
         self.lbl_gelir.configure(text=f"{toplam_g:g} ₺")
         self.lbl_gider.configure(text=f"{toplam_c:g} ₺")
@@ -787,6 +789,10 @@ class NotJarvisApp(ctk.CTk):
             ctk.CTkButton(bf, text="🗑", width=36, **dugme("tehlike"), command=lambda i=g_id: self.kanban_sil(i)).pack(side="left", padx=10)
             if durum != "done": ctk.CTkButton(bf, text="▶", width=36, **dugme("ana"), command=lambda i=g_id, d=durum: self.kanban_tasi(i, d, "ileri")).pack(side="right")
         conn.close()
+        for sutun, metin in [(self.sc_todo, "Yapılacak görev yok.\n+ Yeni Görev ile ekleyin."),
+                             (self.sc_doing, "Devam eden görev yok.\n▶ ile bir görevi buraya taşıyın."),
+                             (self.sc_done, "Biten görev yok.\n▶ ile tamamlananları buraya taşıyın.")]:
+            if not sutun.winfo_children(): self.bos_durum(sutun, metin, 200)
 
     def kanban_tasi(self, i, m, y):
         yeni = "todo"
@@ -836,6 +842,8 @@ class NotJarvisApp(ctk.CTk):
                 tamam = durumlar[i] == 1 # Yapılan gün renkle birlikte ✓ ile de belirtilir
                 ctk.CTkButton(gf, text=f"✓ {gn}" if tamam else gn, width=52, **dugme("basari" if tamam else "notr"), command=lambda hi=h_id, idx=i, val=durumlar[i]: self.aliskanlik_tikla(hi, idx, val)).pack(side="left", padx=3)
         conn.close()
+        if not self.sc_habits.winfo_children():
+            self.bos_durum(self.sc_habits, "Henüz alışkanlık yok.\n+ Yeni Zincir ile ilk alışkanlığınızı ekleyin.", 400)
 
     def aliskanlik_tikla(self, h_id, idx, m_val):
         conn = sqlite3.connect("jarvis_os_v8.db")
@@ -875,8 +883,17 @@ class NotJarvisApp(ctk.CTk):
         elif not self.kasa_kilidi_acik:
             sorgu += " AND klasor != 'f_secret'"
             
-        for n in c.execute(sorgu + " ORDER BY id DESC", param).fetchall(): self.not_karti_olustur(n)
+        notlar = c.execute(sorgu + " ORDER BY id DESC", param).fetchall()
+        for n in notlar: self.not_karti_olustur(n)
         conn.close()
+        if notlar: return
+        if filtre: self.bos_durum(self.scroll_liste, f"“{filtre}” için sonuç yok.\nBaşka bir kelime deneyin.")
+        elif self.aktif_klasor == "f_secret": self.bos_durum(self.scroll_liste, "Kasada not yok.\nYazıp klasörü Gizli Kasa seçerek kaydedin.")
+        else: self.bos_durum(self.scroll_liste, "Bu klasörde not yok.\n➕ Yeni ile yazıp 💾 Sisteme Kaydet'e basın.")
+
+    def bos_durum(self, alan, metin, genislik=260):
+        """Boş listede ne yapılacağını anlatan kısa yönlendirme."""
+        ctk.CTkLabel(alan, text=metin, font=("Arial", 14), text_color=RENK["soluk_metin"], wraplength=genislik, justify="center").pack(pady=30, padx=10)
 
     def not_karti_olustur(self, data):
         n_id, n_baslik, n_icerik, n_klasor, n_tarih = data
