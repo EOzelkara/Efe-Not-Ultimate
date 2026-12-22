@@ -621,7 +621,9 @@ class NotJarvisApp(ctk.CTk):
             return
             
         try: miktar = float(miktar_str.replace(',', '.'))
-        except: self.sistem_mesaj_gonder("Geçersiz miktar!", hata=True); return
+        except ValueError: self.sistem_mesaj_gonder("Geçersiz miktar! Sayı yazın (örn: 250,50).", hata=True); return
+        if not math.isfinite(miktar) or miktar <= 0:
+            self.sistem_mesaj_gonder("Miktar sıfırdan büyük bir sayı olmalı!", hata=True); return
 
         tur = "gelir" if "Gelir" in tur_sec else "gider"
         tarih = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -650,8 +652,11 @@ class NotJarvisApp(ctk.CTk):
             k_id, tur, baslik, miktar, tarih = kayit
             
             is_gelir = (tur == "gelir")
-            if is_gelir: toplam_g += miktar
-            else: toplam_c += miktar
+            # Eski sürümden kalan boş veya sonsuz tutarlar toplama katılmaz ama silinebilir
+            gecerli = miktar is not None and math.isfinite(miktar)
+            if gecerli:
+                if is_gelir: toplam_g += miktar
+                else: toplam_c += miktar
             
             renk = "#27ae60" if is_gelir else "#e74c3c"
             sembol = "+" if is_gelir else "-"
@@ -661,7 +666,7 @@ class NotJarvisApp(ctk.CTk):
             
             ctk.CTkLabel(satir, text=f"{tarih.split()[0]} | {baslik}", font=("Arial", 14, "bold"), anchor="w").pack(side="left", padx=15, pady=10)
             ctk.CTkButton(satir, text="🗑", width=30, fg_color="#c0392b", command=lambda i=k_id: self.finans_sil(i)).pack(side="right", padx=10)
-            ctk.CTkLabel(satir, text=f"{sembol}{miktar:g} ₺", font=("Consolas", 16, "bold"), text_color=renk).pack(side="right", padx=20)
+            ctk.CTkLabel(satir, text=f"{sembol}{miktar:g} ₺" if gecerli else "geçersiz tutar", font=("Consolas", 16, "bold"), text_color=renk).pack(side="right", padx=20)
 
         conn.close()
         
