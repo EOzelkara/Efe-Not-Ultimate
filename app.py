@@ -135,11 +135,11 @@ class JarvisGraphEngine(ctk.CTkToplevel):
         for satir in icerik.split("\n"):
             if "," in satir:
                 parcalar = satir.split(",")
-                try:
-                    deger = float(parcalar[1].strip())
-                    self.isimler.append(parcalar[0].strip())
-                    self.degerler.append(deger)
-                except: continue
+                try: deger = float(parcalar[1].strip())
+                except ValueError: continue
+                if not math.isfinite(deger): continue
+                self.isimler.append(parcalar[0].strip())
+                self.degerler.append(deger)
 
         if not self.isimler: return
 
@@ -148,35 +148,48 @@ class JarvisGraphEngine(ctk.CTkToplevel):
         if self.w < 50 or self.h < 50: return # Güvenlik önlemi
 
         tip = self.grafik_tipi.get()
+        if tip in ("Pasta (Pie)", "Halka (Doughnut)") and min(self.degerler) < 0:
+            self.canvas.create_text(self.w / 2, self.h / 2, text="Pasta ve halka grafik eksi değerle çizilemez.\nSütun veya çizgi grafiğini seçin.",
+                                    fill=self.text_color, font=("Arial", 14, "bold"), justify="center", width=self.w - 40)
+            return
         if tip == "Sütun (Bar)": self.ciz_bar()
         elif tip == "Pasta (Pie)": self.ciz_pie()
         elif tip == "Çizgi (Line)": self.ciz_line()
         elif tip == "Halka (Doughnut)": self.ciz_doughnut()
 
+    def _dikey_konum(self, pad):
+        """Bir değeri, eksi değerler de tuvalde kalacak şekilde y koordinatına çeviren işlev döndürür."""
+        alt = min(0, min(self.degerler))
+        ust = max(0, max(self.degerler))
+        olcek = max(-alt, ust) or 1
+        aralik = (ust - alt) / olcek or 1
+        k_h = self.h - (pad * 2)
+        return lambda v: pad + ((ust / olcek - v / olcek) / aralik) * k_h
+
     def ciz_bar(self):
-        max_val = max(self.degerler) if max(self.degerler) > 0 else 1
         n = len(self.degerler)
         pad = 60
         k_w = self.w - (pad * 2)
-        k_h = self.h - (pad * 2)
+        konum = self._dikey_konum(pad)
+        sifir = konum(0)
         bar_w = min(k_w / (n * 1.5), 100) # Sütunları çok genişletme
         
-        self.canvas.create_line(pad, self.h - pad, self.w - pad, self.h - pad, fill=self.text_color, width=2)
+        self.canvas.create_line(pad, sifir, self.w - pad, sifir, fill=self.text_color, width=2)
         self.canvas.create_line(pad, pad, pad, self.h - pad, fill=self.text_color, width=2)
+        # Eksi sütunların değeri, alttaki isimlerle çakışmasın
+        isim_y = self.h - pad + (30 if min(self.degerler) < 0 else 15)
 
         for i in range(n):
             deg, isim = self.degerler[i], self.isimler[i]
             renk = GRAFIK_RENKLERI[i % len(GRAFIK_RENKLERI)]
-            bar_h = (deg / max_val) * k_h
-            
             x0 = pad + (i * bar_w * 1.5) + (bar_w * 0.25) + 20
-            y0 = self.h - pad
+            y0 = sifir
             x1 = x0 + bar_w
-            y1 = self.h - pad - bar_h
+            y1 = konum(deg)
             
             self.canvas.create_rectangle(x0, y0, x1, y1, fill=renk, outline="")
-            self.canvas.create_text(x0 + bar_w/2, self.h - pad + 15, text=isim, fill=self.text_color, font=("Arial", 11, "bold"))
-            self.canvas.create_text(x0 + bar_w/2, y1 - 10, text=f"{deg:g}", fill=self.text_color, font=("Arial", 11))
+            self.canvas.create_text(x0 + bar_w/2, isim_y, text=isim, fill=self.text_color, font=("Arial", 11, "bold"))
+            self.canvas.create_text(x0 + bar_w/2, y1 + 10 if deg < 0 else y1 - 10, text=f"{deg:g}", fill=self.text_color, font=("Arial", 11))
 
     def ciz_pie(self):
         total = sum(self.degerler)
@@ -205,19 +218,19 @@ class JarvisGraphEngine(ctk.CTkToplevel):
         self.canvas.create_text(cx, cy, text="Toplam\n" + str(sum(self.degerler)), fill=self.text_color, font=("Arial", 14, "bold"), justify="center")
 
     def ciz_line(self):
-        max_val = max(self.degerler) if max(self.degerler) > 0 else 1
         n = len(self.degerler)
         pad = 60
-        k_w, k_h = self.w - (pad * 2), self.h - (pad * 2)
+        k_w = self.w - (pad * 2)
+        konum = self._dikey_konum(pad)
         step_x = k_w / (n - 1) if n > 1 else k_w
         
-        self.canvas.create_line(pad, self.h - pad, self.w - pad, self.h - pad, fill=self.text_color, width=2)
+        self.canvas.create_line(pad, konum(0), self.w - pad, konum(0), fill=self.text_color, width=2)
         
         noktalar = []
         for i in range(n):
             deg, isim = self.degerler[i], self.isimler[i]
             x = pad + (i * step_x)
-            y = self.h - pad - ((deg / max_val) * k_h)
+            y = konum(deg)
             noktalar.append((x, y))
             
             self.canvas.create_text(x, self.h - pad + 20, text=isim, fill=self.text_color, font=("Arial", 11, "bold"))
