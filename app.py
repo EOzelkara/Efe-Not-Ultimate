@@ -883,7 +883,7 @@ class NotJarvisApp(ctk.CTk):
         renk = KLASOR_RENKLERI.get(n_klasor, "#3498db")
         kart = ctk.CTkFrame(self.scroll_liste, fg_color=RENK["kart"], cursor="hand2")
         kart.pack(fill="x", pady=6, padx=5)
-        ctk.CTkFrame(kart, width=7, fg_color=renk, corner_radius=0).pack(side="left", fill="y")
+        ctk.CTkFrame(kart, width=7, height=1, fg_color=renk, corner_radius=0).pack(side="left", fill="y")
         inf = ctk.CTkFrame(kart, fg_color="transparent")
         inf.pack(side="left", fill="both", expand=True, padx=12, pady=10)
         bl = ctk.CTkLabel(inf, text=n_baslik, font=("Arial", 16, "bold"), anchor="w")
